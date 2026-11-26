@@ -9,6 +9,7 @@
 #include "spdlog/fmt/ostr.h"
 //#include "Sandbox2D.h"
 #include "BreakoutLayer.h"
+#include "Game.h"
 // Force discrete GPU
 
  #ifdef _WIN32
@@ -220,7 +221,8 @@ class Sandbox : public LiteEngine::Application {
 public:
 	Sandbox()
 	{
-		PushLayer(new BreakoutLayer(1280,720));
+		// PushLayer(new BreakoutLayer(1280,720));
+		PushLayer(new Game());
 	}
 
 	~Sandbox() {}
