@@ -5,6 +5,7 @@
 *.vcxproj
 *.vcxproj.filters
 *.vcxproj.user
+.vscode
 
 # Build output
 bin/
