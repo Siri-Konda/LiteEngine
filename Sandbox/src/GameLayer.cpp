@@ -16,8 +16,9 @@ void GameLayer::OnAttach()
 	// also see why we need to pass just this small file path and not preface it as "SandBox/assets/textures/ball.png", for this
 	// you can right click on Sandbox on the solution explorer -> properties -> debugging -> see the working directly already set to sandbox
 
-	m_Player = GameObject({ 640.0f, 360.0f }, { 70.0f, 70.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, ball);
-    // m_Player.Velocity = {1.0,1.0};
+	m_Ball = GameObject({ 640.0f, 360.0f }, { 70.0f, 70.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, ball);
+    // m_Ball.Velocity = {1.0,1.0};
+    m_Player = GameObject({ 640.0f, 670.0f }, { 80.0f, 80.0f }, { 0.3f, 0.9f, 0.4f, 1.0f }, block);
 	m_Objects.push_back(GameObject({ 400.0f, 200.0f }, { 80.0f, 80.0f }, { 0.3f, 0.9f, 0.4f, 1.0f }, block));
 	m_Objects.push_back(GameObject({ 800.0f, 200.0f }, { 80.0f, 80.0f }, { 0.3f, 0.9f, 0.4f, 1.0f }, block));
 }
@@ -56,11 +57,11 @@ Collision CheckCollisions(GameObject &ball, GameObject &obj)
         return std::make_tuple(false, UP, glm::vec2(0.0f, 0.0f));
 }
 
-void DoCollisions(std::vector<GameObject> &m_Objects, GameObject &m_Player, float damping_constant)
+void DoCollisionsCR(std::vector<GameObject> &m_Objects, GameObject &m_Ball, float damping_constant)
 {
     for (GameObject &box: m_Objects)
     {
-            Collision collision = CheckCollisions(m_Player, box);
+            Collision collision = CheckCollisions(m_Ball, box);
             if (std::get<0>(collision)) // if collision is true
             {
 
@@ -68,32 +69,65 @@ void DoCollisions(std::vector<GameObject> &m_Objects, GameObject &m_Player, floa
                 glm::vec2 diff_vector = std::get<2>(collision);
                 if (dir == LEFT || dir == RIGHT) // horizontal collision
                 {
-                    m_Player.Velocity.x = -m_Player.Velocity.x; // reverse horizontal velocity
+                    m_Ball.Velocity.x = -m_Ball.Velocity.x; // reverse horizontal velocity
                     // relocate
-                    float penetration = m_Player.Size.x/2.0 - std::abs(diff_vector.x);
+                    float penetration = m_Ball.Size.x/2.0 - std::abs(diff_vector.x);
                     if (dir == LEFT)
-                        m_Player.Position.x += penetration; // move ball to right
+                        m_Ball.Position.x += penetration; // move ball to right
                     else
-                        m_Player.Position.x -= penetration; // move ball to left;
+                        m_Ball.Position.x -= penetration; // move ball to left;
                 }
                 else // vertical collision
                 {
-                    m_Player.Velocity.y = -m_Player.Velocity.y; // reverse vertical velocity
+                    m_Ball.Velocity.y = -m_Ball.Velocity.y; // reverse vertical velocity
                     // relocate
-                    float penetration = m_Player.Size.x/2.0 - std::abs(diff_vector.y);
+                    float penetration = m_Ball.Size.x/2.0 - std::abs(diff_vector.y);
                     if (dir == UP)
-                        m_Player.Position.y -= penetration; // move ball back up
+                        m_Ball.Position.y -= penetration; // move ball back up
                     else
-                        m_Player.Position.y += penetration; // move ball back down
+                        m_Ball.Position.y += penetration; // move ball back down
                 }
-                            m_Player.Velocity.x *= damping_constant;
-                            m_Player.Velocity.y *= damping_constant;
+                            m_Ball.Velocity.x *= damping_constant;
+                            m_Ball.Velocity.y *= damping_constant;
             }
 
     }
 }   
-		// inline static bool IsMouseButtonPressed(int button) { return s_Instance->IsMouseButtonPressedImpl(button); }
-		// inline static std::pair<float,float> GetMousePosition() { return s_Instance->GetMousePositionImpl(); }
+
+void HandleCollisionRR(GameObject &player, std::vector<GameObject> &obstacles){
+
+{
+    glm::vec2 player_half_size = {player.Size.x/2.0, player.Size.y/2.0};
+    for(auto obstacle:obstacles){
+            glm::vec2 obstacle_half_size = {obstacle.Size.x/2.0, obstacle.Size.y/2.0};
+            float dx = obstacle.Position.x - player.Position.x;
+        float dy = obstacle.Position.y - player.Position.y;
+
+        float overlap_x = (player_half_size.x + obstacle_half_size.x) - std::abs(dx);
+        float overlap_y = (player_half_size.y + obstacle_half_size.y) - std::abs(dy);
+
+    if (overlap_x>0 && overlap_y>0){
+        if(overlap_x < overlap_y)
+            {
+                if(player.Position.x <= obstacle.Position.x)
+                    player.Position.x = obstacle.Position.x-obstacle_half_size.x-player_half_size.x;
+                else
+                    player.Position.x = obstacle.Position.x+obstacle_half_size.x+player_half_size.x;
+            }
+            else
+            {
+                if(player.Position.y <= obstacle.Position.y)
+                    player.Position.y = obstacle.Position.y-obstacle_half_size.y-player_half_size.y;
+                else
+                    player.Position.y = obstacle.Position.y+obstacle_half_size.y+player_half_size.y;
+            }
+        }
+        player.Position.x = glm::clamp(player.Position.x, player_half_size.x, 1280.0f - player_half_size.x);
+        player.Position.y = glm::clamp(player.Position.y, player_half_size.y, 720.0f - player_half_size.y);
+    }
+}  
+}
+
 std::pair<float,float>  previous_pos = {0.0,0.0};
 bool initial = true;
 bool paused = false;
@@ -103,30 +137,44 @@ void GameLayer::OnUpdate(LiteEngine::Timestep ts)
 {
 	float dt = std::min((float)ts, 0.05f);
 
-	float speed = 40.0f;
+	float const ball_speed = 40.0f;
+	float const player_speed = 400.0f;
 
-	if(!paused){m_Player.Update(dt);}
+	if(!paused){m_Ball.Update(dt);m_Player.Update(dt);}
 
+    glm::vec2 half_size_ball (m_Ball.Size.x/2.0, m_Ball.Size.y/2.0);
     glm::vec2 half_size_player (m_Player.Size.x/2.0, m_Player.Size.y/2.0);
+     m_Ball.Position = glm::clamp(m_Ball.Position, half_size_ball, glm::vec2(1280.0,720.0)-half_size_ball);
      m_Player.Position = glm::clamp(m_Player.Position, half_size_player, glm::vec2(1280.0,720.0)-half_size_player);
-    if (m_Player.Position.x<=half_size_player.x || m_Player.Position.x>=1280-half_size_player.x) m_Player.Velocity.x *=-1;
-    if (m_Player.Position.y<=half_size_player.y || m_Player.Position.y>=720-half_size_player.y) m_Player.Velocity.y *=-1;
+    if (m_Ball.Position.x<=half_size_player.x || m_Ball.Position.x>=1280-half_size_player.x) m_Ball.Velocity.x *=-1;
+    if (m_Ball.Position.y<=half_size_player.y || m_Ball.Position.y>=720-half_size_player.y) m_Ball.Velocity.y *=-1;
 	for (auto& obj : m_Objects)
 	{
 		obj.Update(dt);
 	}
-    DoCollisions(m_Objects,m_Player,.9);
+    DoCollisionsCR(m_Objects,m_Ball,.9);
+    std::vector<GameObject> playerObjects = {m_Player};
+    DoCollisionsCR(playerObjects,m_Ball,.9);
+    HandleCollisionRR(m_Player,m_Objects);
+    m_Player.Update(dt);
 
     if(initial){
         if(!pressed&&LiteEngine::Input::IsMouseButtonPressed(0)){pressed=true;previous_pos = LiteEngine::Input::GetMousePosition();}
         else if (pressed&&!LiteEngine::Input::IsMouseButtonPressed(0)){
             glm::vec2 velocity(LiteEngine::Input::GetMousePosition().first-previous_pos.first,LiteEngine::Input::GetMousePosition().second-previous_pos.second);
             glm::normalize(velocity);
-            velocity*=speed;
-            m_Player.Velocity = velocity;
+            velocity*=ball_speed;
+            m_Ball.Velocity = velocity;
             initial=false;
             std::cout<<"POSITIONS: "<<LiteEngine::Input::GetMousePosition().first<<" "<<LiteEngine::Input::GetMousePosition().second;
         }
+    }
+    else if(!paused){
+    m_Player.Velocity = { 0.0f, 0.0f };
+	if (LiteEngine::Input::IsKeyPressed(LE_KEY_A)) m_Player.Velocity.x = -player_speed;
+	if (LiteEngine::Input::IsKeyPressed(LE_KEY_D)) m_Player.Velocity.x =  player_speed;
+	if (LiteEngine::Input::IsKeyPressed(LE_KEY_W)) m_Player.Velocity.y = -player_speed;
+	if (LiteEngine::Input::IsKeyPressed(LE_KEY_S)) m_Player.Velocity.y =  player_speed;
     }
 	LiteEngine::RenderCommand::SetClearColor({ 0.1f, 0.1f, 0.12f, 1.0f });
 	LiteEngine::RenderCommand::Clear();
@@ -136,8 +184,8 @@ void GameLayer::OnUpdate(LiteEngine::Timestep ts)
 	for (auto& obj : m_Objects)
 		obj.Draw();
 
-	m_Player.Draw();
-
+	m_Ball.Draw();
+    m_Player.Draw();
 	LiteEngine::Renderer2D::EndScene();
     
 }
@@ -148,10 +196,11 @@ void GameLayer::OnEvent(LiteEngine::Event& e)
 	{
 		LiteEngine::KeyPressedEvent& keyEvent = static_cast<LiteEngine::KeyPressedEvent&>(e);
         if (keyEvent.GetKeyCode() == LE_KEY_R){
-            m_Player.Position = {640.0f, 360.0f};
+            m_Ball.Position = {640.0f, 360.0f};
             initial = true;
             pressed = false;
-            m_Player.Velocity = {0,0};
+            m_Ball.Velocity = {0,0};
+            m_Player.Position={ 640.0f, 670.0f };
         }
         if (keyEvent.GetKeyCode()==LE_KEY_P){
             paused = !paused;

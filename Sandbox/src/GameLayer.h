@@ -15,8 +15,9 @@ public:
 
 private:
 	LiteEngine::OrthographicCamera m_Camera;
-	GameObject m_Player;
 	std::vector<GameObject> m_Objects;
+	GameObject m_Player;
+	GameObject m_Ball;
 };
 
 enum Direction {
