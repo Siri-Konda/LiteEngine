@@ -137,7 +137,7 @@ void GameLayer::OnUpdate(LiteEngine::Timestep ts)
 {
 	float dt = std::min((float)ts, 0.05f);
 
-	float const ball_speed = 40.0f;
+	float const ball_speed = 400.0f;
 	float const player_speed = 400.0f;
 
 	if(!paused){m_Ball.Update(dt);m_Player.Update(dt);}
@@ -146,8 +146,8 @@ void GameLayer::OnUpdate(LiteEngine::Timestep ts)
     glm::vec2 half_size_player (m_Player.Size.x/2.0, m_Player.Size.y/2.0);
      m_Ball.Position = glm::clamp(m_Ball.Position, half_size_ball, glm::vec2(1280.0,720.0)-half_size_ball);
      m_Player.Position = glm::clamp(m_Player.Position, half_size_player, glm::vec2(1280.0,720.0)-half_size_player);
-    if (m_Ball.Position.x<=half_size_player.x || m_Ball.Position.x>=1280-half_size_player.x) m_Ball.Velocity.x *=-1;
-    if (m_Ball.Position.y<=half_size_player.y || m_Ball.Position.y>=720-half_size_player.y) m_Ball.Velocity.y *=-1;
+    if (m_Ball.Position.x<=half_size_ball.x || m_Ball.Position.x>=1280-half_size_ball.x) m_Ball.Velocity.x *=-1;
+    if (m_Ball.Position.y<=half_size_ball.y || m_Ball.Position.y>=720-half_size_ball.y) m_Ball.Velocity.y *=-1;
 	for (auto& obj : m_Objects)
 	{
 		obj.Update(dt);
@@ -162,7 +162,7 @@ void GameLayer::OnUpdate(LiteEngine::Timestep ts)
         if(!pressed&&LiteEngine::Input::IsMouseButtonPressed(0)){pressed=true;previous_pos = LiteEngine::Input::GetMousePosition();}
         else if (pressed&&!LiteEngine::Input::IsMouseButtonPressed(0)){
             glm::vec2 velocity(LiteEngine::Input::GetMousePosition().first-previous_pos.first,LiteEngine::Input::GetMousePosition().second-previous_pos.second);
-            glm::normalize(velocity);
+            velocity=glm::normalize(velocity);
             velocity*=ball_speed;
             m_Ball.Velocity = velocity;
             initial=false;
