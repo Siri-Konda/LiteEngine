@@ -19,6 +19,14 @@ private:
 	std::vector<GameObject> m_Objects;
 };
 
+enum Direction {
+	UP,
+	RIGHT,
+	DOWN,
+	LEFT
+};    
+
+typedef std::tuple<bool, Direction, glm::vec2> Collision;
 /*
 	Tasks :
 	1) Use onattach() onevent() and onupdate() funtions for respective works.
