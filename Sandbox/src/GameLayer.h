@@ -2,6 +2,8 @@
 #include "LiteEngine.h"
 #include "GameObject.h"
 
+#include <vector>
+
 class GameLayer : public LiteEngine::Layer
 {
 public:

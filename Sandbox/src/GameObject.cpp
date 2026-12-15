@@ -22,3 +22,8 @@ void GameObject::Draw()
 	else
 		LiteEngine::Renderer2D::DrawQuad(Position, Size, Color);
 }
+
+bool CheckCollision(GameObject& first, GameObject& sec)
+{
+    return first.Position.x + first.Size.x >= sec.Position.x && sec.Position.y + sec.Size.y >= sec.Position.y && first.Position.y + first.Size.y >= sec.Position.y && sec.Position.y + sec.Size.y >= sec.Position.y;
+}
