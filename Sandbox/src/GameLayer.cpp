@@ -96,21 +96,16 @@ void DoCollisions(std::vector<GameObject> &m_Objects, GameObject &m_Player, floa
 		// inline static std::pair<float,float> GetMousePosition() { return s_Instance->GetMousePositionImpl(); }
 std::pair<float,float>  previous_pos = {0.0,0.0};
 bool initial = true;
+bool paused = false;
 bool pressed = false;
 float time_passed = 0.0;
 void GameLayer::OnUpdate(LiteEngine::Timestep ts)
 {
 	float dt = std::min((float)ts, 0.05f);
 
-	float speed = 400.0f;
-	// m_Player.Velocity = { 0.0f, 0.0f };
+	float speed = 40.0f;
 
-	// if (LiteEngine::Input::IsKeyPressed(LE_KEY_A)) m_Player.Velocity.x = -speed;
-	// if (LiteEngine::Input::IsKeyPressed(LE_KEY_D)) m_Player.Velocity.x =  speed;
-	// if (LiteEngine::Input::IsKeyPressed(LE_KEY_W)) m_Player.Velocity.y = -speed;
-	// if (LiteEngine::Input::IsKeyPressed(LE_KEY_S)) m_Player.Velocity.y =  speed;
-
-	m_Player.Update(dt);
+	if(!paused){m_Player.Update(dt);}
 
     glm::vec2 half_size_player (m_Player.Size.x/2.0, m_Player.Size.y/2.0);
      m_Player.Position = glm::clamp(m_Player.Position, half_size_player, glm::vec2(1280.0,720.0)-half_size_player);
@@ -125,13 +120,13 @@ void GameLayer::OnUpdate(LiteEngine::Timestep ts)
     if(initial){
         if(!pressed&&LiteEngine::Input::IsMouseButtonPressed(0)){pressed=true;previous_pos = LiteEngine::Input::GetMousePosition();}
         else if (pressed&&!LiteEngine::Input::IsMouseButtonPressed(0)){
-            m_Player.Velocity.x = (LiteEngine::Input::GetMousePosition().first-previous_pos.first)/((5000000000*time_passed==0)?1:dt);
-            m_Player.Velocity.y = (LiteEngine::Input::GetMousePosition().second-previous_pos.second)/((500000000*time_passed==0)?1:dt);
+            glm::vec2 velocity(LiteEngine::Input::GetMousePosition().first-previous_pos.first,LiteEngine::Input::GetMousePosition().second-previous_pos.second);
+            glm::normalize(velocity);
+            velocity*=speed;
+            m_Player.Velocity = velocity;
             initial=false;
-            // std::cout<<"time_passed"<<time_passed<<std::endl;
+            std::cout<<"POSITIONS: "<<LiteEngine::Input::GetMousePosition().first<<" "<<LiteEngine::Input::GetMousePosition().second;
         }
-        else if (pressed&&LiteEngine::Input::IsMouseButtonPressed(0))time_passed+=dt;
-
     }
 	LiteEngine::RenderCommand::SetClearColor({ 0.1f, 0.1f, 0.12f, 1.0f });
 	LiteEngine::RenderCommand::Clear();
@@ -152,6 +147,15 @@ void GameLayer::OnEvent(LiteEngine::Event& e)
 	if (e.GetEventType() == LiteEngine::EventType::KeyPressed)
 	{
 		LiteEngine::KeyPressedEvent& keyEvent = static_cast<LiteEngine::KeyPressedEvent&>(e);
+        if (keyEvent.GetKeyCode() == LE_KEY_R){
+            m_Player.Position = {640.0f, 360.0f};
+            initial = true;
+            pressed = false;
+            m_Player.Velocity = {0,0};
+        }
+        if (keyEvent.GetKeyCode()==LE_KEY_P){
+            paused = !paused;
+        }
 	}
 }
 
