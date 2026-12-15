@@ -17,6 +17,7 @@ void GameLayer::OnAttach()
 	// you can right click on Sandbox on the solution explorer -> properties -> debugging -> see the working directly already set to sandbox
 
 	m_Player = GameObject({ 640.0f, 360.0f }, { 70.0f, 70.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, ball);
+    // m_Player.Velocity = {1.0,1.0};
 	m_Objects.push_back(GameObject({ 400.0f, 200.0f }, { 80.0f, 80.0f }, { 0.3f, 0.9f, 0.4f, 1.0f }, block));
 	m_Objects.push_back(GameObject({ 800.0f, 200.0f }, { 80.0f, 80.0f }, { 0.3f, 0.9f, 0.4f, 1.0f }, block));
 }
@@ -55,7 +56,7 @@ Collision CheckCollisions(GameObject &ball, GameObject &obj)
         return std::make_tuple(false, UP, glm::vec2(0.0f, 0.0f));
 }
 
-void DoCollisions(std::vector<GameObject> &m_Objects, GameObject &m_Player)
+void DoCollisions(std::vector<GameObject> &m_Objects, GameObject &m_Player, float damping_constant)
 {
     for (GameObject &box: m_Objects)
     {
@@ -85,34 +86,53 @@ void DoCollisions(std::vector<GameObject> &m_Objects, GameObject &m_Player)
                     else
                         m_Player.Position.y += penetration; // move ball back down
                 }
+                            m_Player.Velocity.x *= damping_constant;
+                            m_Player.Velocity.y *= damping_constant;
             }
+
     }
 }   
-
-
+		// inline static bool IsMouseButtonPressed(int button) { return s_Instance->IsMouseButtonPressedImpl(button); }
+		// inline static std::pair<float,float> GetMousePosition() { return s_Instance->GetMousePositionImpl(); }
+std::pair<float,float>  previous_pos = {0.0,0.0};
+bool initial = true;
+bool pressed = false;
+float time_passed = 0.0;
 void GameLayer::OnUpdate(LiteEngine::Timestep ts)
 {
 	float dt = std::min((float)ts, 0.05f);
 
 	float speed = 400.0f;
-	m_Player.Velocity = { 0.0f, 0.0f };
+	// m_Player.Velocity = { 0.0f, 0.0f };
 
-	if (LiteEngine::Input::IsKeyPressed(LE_KEY_A)) m_Player.Velocity.x = -speed;
-	if (LiteEngine::Input::IsKeyPressed(LE_KEY_D)) m_Player.Velocity.x =  speed;
-	if (LiteEngine::Input::IsKeyPressed(LE_KEY_W)) m_Player.Velocity.y = -speed;
-	if (LiteEngine::Input::IsKeyPressed(LE_KEY_S)) m_Player.Velocity.y =  speed;
-   for(int i=0; i<m_Objects.size(); i++)
-    
+	// if (LiteEngine::Input::IsKeyPressed(LE_KEY_A)) m_Player.Velocity.x = -speed;
+	// if (LiteEngine::Input::IsKeyPressed(LE_KEY_D)) m_Player.Velocity.x =  speed;
+	// if (LiteEngine::Input::IsKeyPressed(LE_KEY_W)) m_Player.Velocity.y = -speed;
+	// if (LiteEngine::Input::IsKeyPressed(LE_KEY_S)) m_Player.Velocity.y =  speed;
+
 	m_Player.Update(dt);
 
     glm::vec2 half_size_player (m_Player.Size.x/2.0, m_Player.Size.y/2.0);
-    m_Player.Position = glm::clamp(m_Player.Position, half_size_player, glm::vec2(1280.0,720.0)-half_size_player);
+     m_Player.Position = glm::clamp(m_Player.Position, half_size_player, glm::vec2(1280.0,720.0)-half_size_player);
+    if (m_Player.Position.x<=half_size_player.x || m_Player.Position.x>=1280-half_size_player.x) m_Player.Velocity.x *=-1;
+    if (m_Player.Position.y<=half_size_player.y || m_Player.Position.y>=720-half_size_player.y) m_Player.Velocity.y *=-1;
 	for (auto& obj : m_Objects)
 	{
 		obj.Update(dt);
 	}
-    DoCollisions(m_Objects,m_Player);
+    DoCollisions(m_Objects,m_Player,.9);
 
+    if(initial){
+        if(!pressed&&LiteEngine::Input::IsMouseButtonPressed(0)){pressed=true;previous_pos = LiteEngine::Input::GetMousePosition();}
+        else if (pressed&&!LiteEngine::Input::IsMouseButtonPressed(0)){
+            m_Player.Velocity.x = (LiteEngine::Input::GetMousePosition().first-previous_pos.first)/((5000000000*time_passed==0)?1:dt);
+            m_Player.Velocity.y = (LiteEngine::Input::GetMousePosition().second-previous_pos.second)/((500000000*time_passed==0)?1:dt);
+            initial=false;
+            // std::cout<<"time_passed"<<time_passed<<std::endl;
+        }
+        else if (pressed&&LiteEngine::Input::IsMouseButtonPressed(0))time_passed+=dt;
+
+    }
 	LiteEngine::RenderCommand::SetClearColor({ 0.1f, 0.1f, 0.12f, 1.0f });
 	LiteEngine::RenderCommand::Clear();
 
@@ -124,7 +144,7 @@ void GameLayer::OnUpdate(LiteEngine::Timestep ts)
 	m_Player.Draw();
 
 	LiteEngine::Renderer2D::EndScene();
-
+    
 }
 
 void GameLayer::OnEvent(LiteEngine::Event& e)
